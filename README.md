@@ -176,4 +176,12 @@ Built with:
 
 ---
 
+## 💖 Support This Project
+
+If you find this MCP server useful, consider supporting its development:
+
+<a href="https://buymeacoffee.com/leeev" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" style="height: 60px !important;width: 217px !important;" ></a>
+
+---
+
 **Questions or issues?** [Open an issue](https://github.com/eversonl/garmin-health-mcp-server/issues) on GitHub!
