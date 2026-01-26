@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+
+# Environment and credentials
+.env
+config.json
+*.tokens.json
+.garmin-tokens.json
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Output files
+*.html
+charts/
+output/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
