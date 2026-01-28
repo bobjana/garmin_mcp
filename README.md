@@ -1,8 +1,8 @@
 # Garmin Health MCP Server
 
-> **Access your Garmin Connect health data directly in Claude Desktop**
+> **Access your Garmin Connect health data directly in Claude Desktop and Claude Code CLI**
 
-An [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that provides Claude Desktop with access to your Garmin wearable health data including sleep, recovery, HRV, workouts, and more.
+An [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that provides Claude with access to your Garmin wearable health data including sleep, recovery, HRV, workouts, and more.
 
 ## Features
 
@@ -18,7 +18,7 @@ An [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that p
 
 ### Prerequisites
 
-- **Claude Desktop** installed
+- **Claude Desktop** or **Claude Code CLI** installed
 - **Node.js** 18+ and npm
 - **Python** 3.8+
 - Active Garmin Connect account with a connected device
@@ -76,6 +76,50 @@ Add this MCP server configuration:
 ### Restart Claude Desktop
 
 Completely quit and restart Claude Desktop for the MCP server to load.
+
+## Using with Claude Code CLI
+
+For Claude Code CLI users, this repository includes a `.mcp.json` configuration file that enables automatic MCP server loading.
+
+### Quick Setup for Claude Code
+
+1. **Set environment variables** with your Garmin credentials:
+   ```powershell
+   # Windows PowerShell
+   setx GARMIN_EMAIL "your-email@example.com"
+   setx GARMIN_PASSWORD "your-password"
+   ```
+
+   ```bash
+   # Linux/macOS
+   export GARMIN_EMAIL="your-email@example.com"
+   export GARMIN_PASSWORD="your-password"
+   ```
+
+2. **Authenticate with Garmin**:
+   ```bash
+   npm run auth
+   ```
+
+3. **Start Claude Code** from any directory:
+   ```bash
+   claude
+   ```
+
+4. **Verify the MCP server is loaded**:
+   ```
+   /mcp
+   ```
+   You should see `garmin-health` listed as connected.
+
+5. **Start querying your health data**:
+   > "How did I sleep last night?"
+
+   > "What's my body battery level today?"
+
+**📘 For detailed Claude Code setup instructions**, see [CLAUDE_CODE_SETUP.md](CLAUDE_CODE_SETUP.md).
+
+**Note**: The `.mcp.json` file uses environment variable expansion for security. Update the `args` path if you installed the server in a different location.
 
 ## Usage
 

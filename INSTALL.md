@@ -2,6 +2,86 @@
 
 Choose your installation path based on your use case:
 
+**New to MCP?** Start with 🟣 Claude Code CLI for the simplest setup!
+
+## 🟣 For Claude Code CLI Users (Recommended)
+
+**Best for**: Command-line interface, project-based workflows, simple environment variable configuration
+
+### Quick Install
+
+```bash
+# 1. Clone and setup
+git clone https://github.com/eversonl/garmin-health-mcp-server.git
+cd garmin-health-mcp-server
+npm install
+
+# 2. Install Python dependencies
+pip3 install garminconnect fitparse gpxpy
+
+# 3. Set environment variables
+# Windows (PowerShell as Administrator):
+setx GARMIN_EMAIL "your-email@example.com"
+setx GARMIN_PASSWORD "your-password"
+
+# Linux/macOS (add to ~/.bashrc or ~/.zshrc):
+export GARMIN_EMAIL="your-email@example.com"
+export GARMIN_PASSWORD="your-password"
+
+# 4. Restart your terminal, then authenticate
+npm run auth
+
+# 5. Test the server
+npm test
+```
+
+### Configure Claude Code
+
+The repository includes a `.mcp.json` file that Claude Code automatically detects. **No additional configuration needed!**
+
+**Important**: Update the path in `.mcp.json` if you installed the server in a different location:
+
+```json
+{
+  "mcpServers": {
+    "garmin-health": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["D:\\garmin-health-mcp-server\\index.js"],
+      "env": {
+        "GARMIN_EMAIL": "${GARMIN_EMAIL}",
+        "GARMIN_PASSWORD": "${GARMIN_PASSWORD}"
+      }
+    }
+  }
+}
+```
+
+### Verify
+
+Start Claude Code and test:
+
+```bash
+# Start Claude Code
+claude
+
+# Check MCP server status
+/mcp
+
+# Ask Claude about your health data
+```
+
+Try asking:
+> "How did I sleep last night?"
+
+> "What's my body battery today?"
+
+> "Show me my activities this week"
+
+**📘 For detailed setup instructions**, see [CLAUDE_CODE_SETUP.md](CLAUDE_CODE_SETUP.md).
+
+---
+
 ## 🔵 For Claude Desktop Users (MCP Server)
 
 **Best for**: Using Garmin data in Claude Desktop app, no Clawdbot needed
@@ -118,15 +198,16 @@ In Clawdbot chat:
 
 ---
 
-## 🔵🟢 Using Both?
+## 🟣🔵🟢 Using Multiple Installations?
 
-You can use both installations simultaneously! They share the same authentication tokens.
+You can use all three installations simultaneously! They share the same authentication tokens.
 
 **Use cases:**
-- **Clawdbot**: Morning health summary, proactive workout notifications, weekly reports
-- **Claude Desktop**: Quick ad-hoc queries during the day
+- **Claude Code CLI**: Quick queries from the terminal, project-based workflows
+- **Claude Desktop**: Rich UI for visualizations, casual browsing
+- **Clawdbot**: Automated monitoring, scheduled reports, proactive notifications
 
-**Shared auth**: Tokens are stored in `~/.clawdbot/garmin-tokens.json` or `~/.garmin-tokens.json`. Authenticate once, works everywhere.
+**Shared auth**: After updating to the new token storage location (`.garmin-tokens/` in the MCP server directory), all interfaces will use the same tokens. Authenticate once with `npm run auth`, and it works everywhere.
 
 ---
 

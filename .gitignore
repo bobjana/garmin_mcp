@@ -8,6 +8,7 @@ __pycache__/
 config.json
 *.tokens.json
 .garmin-tokens.json
+.garmin-tokens/
 
 # Logs
 *.log
@@ -25,5 +26,6 @@ output/
 # IDE
 .vscode/
 .idea/
+.claude/
 *.swp
 *.swo
