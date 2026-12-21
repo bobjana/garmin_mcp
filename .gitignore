@@ -1,9 +1,13 @@
-# Dependencies
-node_modules/
+# Python & uv
+.venv/
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
 
-# Environment and credentials
+# Environment, credentials, and tokens
 .env
 config.json
 *.tokens.json
@@ -12,18 +16,17 @@ config.json
 
 # Logs
 *.log
-npm-debug.log*
 
 # OS files
 .DS_Store
 Thumbs.db
 
-# Output files
+# Generated output
 *.html
 charts/
 output/
 
-# IDE
+# Editors / local tooling
 .vscode/
 .idea/
 .claude/

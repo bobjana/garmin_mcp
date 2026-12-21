@@ -1,0 +1,12 @@
+.git
+.venv
+.pytest_cache
+__pycache__
+*.pyc
+.env
+.garmin-tokens
+docs
+launchd
+tests
+*.html
+.DS_Store

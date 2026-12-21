@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.dviljoen.garmin-health-mcp</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/dviljoen/Development/zynafin/infra/mcp/garmin-health-mcp-server/.venv/bin/garmin-health-mcp</string>
+    </array>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <key>GARMIN_MCP_TRANSPORT</key>
+        <string>streamable-http</string>
+        <key>GARMIN_MCP_HOST</key>
+        <string>127.0.0.1</string>
+        <key>GARMIN_MCP_PORT</key>
+        <string>8767</string>
+        <key>GARMIN_MCP_PATH</key>
+        <string>/mcp</string>
+        <key>GARMIN_OP_VAULT</key>
+        <string>Bots</string>
+        <key>GARMIN_OP_ITEM</key>
+        <string>Garmin</string>
+        <key>OP_SECRET_BIN</key>
+        <string>/Users/dviljoen/Development/zynafin/infra/op-secret/op-secret</string>
+    </dict>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/dviljoen/Development/zynafin/infra/mcp/garmin-health-mcp-server</string>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>KeepAlive</key>
+    <true/>
+
+    <key>ProcessType</key>
+    <string>Interactive</string>
+
+    <key>StandardOutPath</key>
+    <string>/Users/dviljoen/Library/Logs/garmin-health-mcp.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/dviljoen/Library/Logs/garmin-health-mcp.err.log</string>
+</dict>
+</plist>

@@ -1,231 +1,174 @@
 # Garmin Health MCP Server
 
-> **Access your Garmin Connect health data directly in Claude Desktop and Claude Code CLI**
+A system-wide [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server exposing Garmin Connect health, recovery, sleep, HRV, heart rate, stress, and activity data to any MCP-compatible client or agent.
 
-An [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that provides Claude with access to your Garmin wearable health data including sleep, recovery, HRV, workouts, and more.
+Credentials stay in **1Password** (`Bots` vault, item `Garmin`, fields `username` and `password`) and are read at runtime through the host `op-secret` helper (`/Users/dviljoen/Development/zynafin/infra/op-secret/op-secret`). No plaintext Garmin password or 1Password service-account token is stored in this repository.
 
-## Features
+## Architecture
 
-- 🛌 **Sleep Analysis**: Hours, stages (light/deep/REM), quality scores
-- 🔋 **Body Battery**: Garmin's proprietary recovery metric (0-100)
-- ❤️ **HRV Tracking**: Heart rate variability trends for recovery monitoring
-- 🏃 **Activity Data**: Workouts by type, calories, duration, pace
-- 📊 **Health Metrics**: Resting heart rate, stress levels, VO2 max
-- 📈 **Interactive Charts**: Generate beautiful HTML dashboards
-- 🔐 **Secure**: Credentials stored locally, connects only to Garmin's API
+- **Pure Python (`uv` + `mcp` SDK + `garminconnect`)**, aligned with sibling servers in `infra/mcp/`.
+- **Dual transport**:
+  - **Streamable HTTP** (`http://127.0.0.1:8767/mcp`) for always-on system-wide access across local agents, desktop apps, and containers (`http://garmin-health-mcp:8767/mcp` on `hermes_default`).
+  - **stdio** for on-demand subprocess execution by any MCP host.
+- **Secrets via `op-secret`**: Reads `op://Bots/Garmin/username` and `op://Bots/Garmin/password` via `op-secret read` (backed by the `op-bots` macOS login keychain item). In Docker, secrets are resolved on the host via `op-secret exec` at container start.
+- **Persistent OAuth token store**: Garmin session tokens are cached in `~/.local/state/garmin-health-mcp/tokens` (`0700`) on the host (or `/data/tokens` in Docker) and automatically refreshed via 1Password if missing or expired.
 
-## Quick Start
+## Available Tools
 
-### Prerequisites
+| Tool | Description |
+| --- | --- |
+| `get_sleep_data` | Sleep duration, stages (light/deep/REM/awake), quality scores, overnight HRV |
+| `get_body_battery` | Garmin Body Battery recovery metrics (charged, drained, peak, lowest) |
+| `get_hrv_data` | Overnight Heart Rate Variability (HRV) averages, baselines, and status |
+| `get_heart_rate` | Daily resting, max, and min heart rate |
+| `get_activities` | Workouts/activities with type, duration, distance, calories, heart rate, elevation |
+| `get_stress_levels` | All-day stress averages, peaks, and duration breakdown |
+| `get_summary` | Combined health overview with averages across all core metrics |
+| `get_user_profile` | Garmin Connect profile and connected devices |
+| `generate_chart` | Render a standalone interactive Chart.js HTML report (`sleep`, `body_battery`, `hrv`, `activities`, `dashboard`) |
+| `get_extended_metric` | Extended metrics (`training_readiness`, `training_status`, `body_composition`, `weigh_ins`, `spo2`, `respiration`, `steps`, `floors`, `intensity_minutes`, `hydration`, `stress_detailed`, `max_metrics`, `fitness_age`, `endurance_score`, `hill_score`, `hr_intraday`) |
+| `query_metric_at_time` | Intraday lookup for `heart_rate`, `stress`, `body_battery`, or `steps` closest to a given time |
+| `get_auth_status` | Non-sensitive status of the token store and `op-secret` configuration |
 
-- **Claude Desktop** or **Claude Code CLI** installed
-- **Node.js** 18+ and npm
-- **Python** 3.8+
-- Active Garmin Connect account with a connected device
+## Prerequisites
 
-### Installation
+- **Python 3.11+** and [`uv`](https://docs.astral.sh/uv/)
+- **1Password CLI (`op`)** and the host **`op-secret`** helper (`/Users/dviljoen/Development/zynafin/infra/op-secret/op-secret`) configured with the `op-bots` keychain item
+- A **Garmin** item in the 1Password `Bots` vault with `username` and `password` fields
+- **Docker** (OrbStack on macOS) if running containerized
+
+## Setup (Host)
 
 ```bash
-# 1. Clone this repository
-git clone https://github.com/eversonl/garmin-health-mcp-server.git
-cd garmin-health-mcp-server
+uv sync
 
-# 2. Install Node.js dependencies
-npm install
+# Verify 1Password credentials resolve via op-secret (never prints secret values)
+uv run garmin-health-auth check-secrets
 
-# 3. Install Python dependencies
-pip3 install garminconnect fitparse gpxpy
-# Or on managed systems:
-pip3 install --user garminconnect fitparse gpxpy
-
-# 4. Create .env file with your Garmin credentials
-cp .env.example .env
-# Edit .env and add your GARMIN_EMAIL and GARMIN_PASSWORD
-
-# 5. Authenticate with Garmin Connect
-npm run auth
+# Prime the persistent Garmin OAuth token store (~/.local/state/garmin-health-mcp/tokens)
+uv run garmin-health-auth login
 ```
 
-### Configure Claude Desktop
+## Running System-Wide
 
-Edit your Claude Desktop configuration file:
+### Option 1: macOS `launchd` Service (Recommended for Host)
 
-- **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
-- **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
-- **Linux**: `~/.config/Claude/claude_desktop_config.json`
+Runs on loopback (`http://127.0.0.1:8767/mcp`) under your login session so it can invoke `op-secret` directly with zero secrets in the plist:
 
-Add this MCP server configuration:
+```bash
+cp launchd/com.dviljoen.garmin-health-mcp.plist ~/Library/LaunchAgents/
+launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/com.dviljoen.garmin-health-mcp.plist
+```
+
+Operations:
+
+```bash
+# Restart
+launchctl kickstart -k "gui/$(id -u)/com.dviljoen.garmin-health-mcp"
+
+# Logs
+tail -f ~/Library/Logs/garmin-health-mcp.{out,err}.log
+
+# Uninstall
+launchctl bootout "gui/$(id -u)/com.dviljoen.garmin-health-mcp"
+```
+
+### Option 2: Docker Compose (Always-On Container)
+
+Resolve Garmin credentials on the host using `op-secret exec` and start the container (never write plaintext credentials into `.env`):
+
+```bash
+/Users/dviljoen/Development/zynafin/infra/op-secret/op-secret exec \
+  GARMIN_EMAIL='op://Bots/Garmin/username' \
+  GARMIN_PASSWORD='op://Bots/Garmin/password' \
+  -- docker compose up -d --build
+```
+
+The container listens on `http://127.0.0.1:8767/mcp` on the host and joins `hermes_default` (`http://garmin-health-mcp:8767/mcp` from sibling containers). Stop with `docker compose stop`.
+
+### Option 3: On-Demand `stdio`
+
+Any MCP client can spawn the server over standard I/O without running a background service:
+
+```bash
+uv run --directory /Users/dviljoen/Development/zynafin/infra/mcp/garmin-health-mcp-server garmin-health-mcp
+```
+
+Leave `GARMIN_EMAIL` and `GARMIN_PASSWORD` unset so the server resolves them on demand through `op-secret`.
+
+## Connecting Any MCP Client
+
+### Streamable HTTP (Recommended)
+
+Point any MCP client (IDE, CLI agent, desktop app, or gateway) at the running service:
 
 ```json
 {
   "mcpServers": {
     "garmin-health": {
-      "command": "node",
-      "args": ["/absolute/path/to/garmin-health-mcp-server/index.js"],
-      "env": {
-        "GARMIN_EMAIL": "your-email@example.com",
-        "GARMIN_PASSWORD": "your-password"
-      }
+      "url": "http://127.0.0.1:8767/mcp"
     }
   }
 }
 ```
 
-**Important**: Replace `/absolute/path/to/garmin-health-mcp-server/` with the actual full path where you cloned this repo.
+For container-based clients on `hermes_default` (e.g. Hermes `config.yaml`):
 
-### Restart Claude Desktop
+```yaml
+mcp_servers:
+  garmin_health:
+    url: "http://garmin-health-mcp:8767/mcp"
+```
 
-Completely quit and restart Claude Desktop for the MCP server to load.
+### Stdio
 
-## Using with Claude Code CLI
+```json
+{
+  "mcpServers": {
+    "garmin-health": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/Users/dviljoen/Development/zynafin/infra/mcp/garmin-health-mcp-server",
+        "garmin-health-mcp"
+      ]
+    }
+  }
+}
+```
 
-For Claude Code CLI users, this repository includes a `.mcp.json` configuration file that enables automatic MCP server loading.
+## Configuration
 
-### Quick Setup for Claude Code
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `GARMIN_MCP_TRANSPORT` | `stdio` (`streamable-http` in Docker/launchd) | MCP transport (`stdio` or `streamable-http`) |
+| `GARMIN_MCP_HOST` | `127.0.0.1` (`0.0.0.0` in Docker) | HTTP bind address |
+| `GARMIN_MCP_PORT` | `8767` | HTTP listen port |
+| `GARMIN_MCP_PATH` | `/mcp` | Streamable HTTP endpoint path |
+| `GARMIN_MCP_ALLOWED_HOSTS` | empty | Extra comma-separated `Host` headers allowed by DNS-rebinding guard |
+| `GARMIN_MCP_ALLOWED_ORIGINS` | empty | Extra comma-separated HTTP `Origin` headers allowed |
+| `GARMIN_TOKEN_DIR` | `~/.local/state/garmin-health-mcp/tokens` (`/data/tokens` in Docker) | Persistent Garmin OAuth token directory |
+| `GARMIN_CHART_OUTPUT_DIR` | `<tmp>/garmin-health-charts` | Output directory when `generate_chart` omits `output_path` |
+| `GARMIN_OP_VAULT` | `Bots` | 1Password vault name |
+| `GARMIN_OP_ITEM` | `Garmin` | 1Password item title |
+| `GARMIN_OP_USERNAME_REF` | `op://Bots/Garmin/username` | Explicit 1Password reference for username |
+| `GARMIN_OP_PASSWORD_REF` | `op://Bots/Garmin/password` | Explicit 1Password reference for password |
+| `OP_SECRET_BIN` | `/Users/dviljoen/Development/zynafin/infra/op-secret/op-secret` | Path to the host `op-secret` helper |
+| `GARMIN_EMAIL` / `GARMIN_PASSWORD` | unset | Pre-resolved credentials (used by Docker via `op-secret exec` or dev overrides; `op://` values are resolved via `op-secret`) |
 
-1. **Set environment variables** with your Garmin credentials:
-   ```powershell
-   # Windows PowerShell
-   setx GARMIN_EMAIL "your-email@example.com"
-   setx GARMIN_PASSWORD "your-password"
-   ```
-
-   ```bash
-   # Linux/macOS
-   export GARMIN_EMAIL="your-email@example.com"
-   export GARMIN_PASSWORD="your-password"
-   ```
-
-2. **Authenticate with Garmin**:
-   ```bash
-   npm run auth
-   ```
-
-3. **Start Claude Code** from any directory:
-   ```bash
-   claude
-   ```
-
-4. **Verify the MCP server is loaded**:
-   ```
-   /mcp
-   ```
-   You should see `garmin-health` listed as connected.
-
-5. **Start querying your health data**:
-   > "How did I sleep last night?"
-
-   > "What's my body battery level today?"
-
-**📘 For detailed Claude Code setup instructions**, see [CLAUDE_CODE_SETUP.md](CLAUDE_CODE_SETUP.md).
-
-**Note**: The `.mcp.json` file uses environment variable expansion for security. Update the `args` path if you installed the server in a different location.
-
-## Usage
-
-Once configured, ask Claude questions like:
-
-> "How did I sleep last night?"
-
-> "What's my Body Battery looking like this week?"
-
-> "Show me my activities from the past month"
-
-> "Is my HRV improving?"
-
-> "Generate a health dashboard for the last 30 days"
-
-Claude will use the MCP tools to fetch your Garmin data and provide insights.
-
-## Available Tools
-
-The server exposes these tools to Claude:
-
-| Tool | Description |
-|------|-------------|
-| `get_sleep_data` | Sleep hours, stages, quality scores |
-| `get_body_battery` | Recovery metric (0-100) |
-| `get_hrv_data` | Heart rate variability trends |
-| `get_heart_rate` | Resting, max, min heart rate |
-| `get_activities` | Workout/exercise data |
-| `get_stress_levels` | All-day stress tracking |
-| `get_summary` | Combined health overview |
-| `get_user_profile` | Account and device info |
-| `generate_chart` | Create interactive HTML visualizations |
-
-## Troubleshooting
-
-### "MCP server not found"
-- Verify the path in `claude_desktop_config.json` is absolute (starts with `/` or `C:\`)
-- Check that `index.js` exists at that path
-- Ensure you ran `npm install` in the repo directory
-
-### "Authentication failed"
-- Run `npm run auth` to refresh tokens
-- Check your credentials in the `.env` file or environment variables
-- Try logging into [Garmin Connect](https://connect.garmin.com) website to verify your account
-
-### "Tools not appearing in Claude"
-- Completely quit Claude Desktop (don't just close the window)
-- Check Console.app (macOS) or Event Viewer (Windows) for MCP errors
-- Verify Node.js is accessible: `node --version`
-- Check Python dependencies are installed: `python3 -c "import garminconnect"`
-
-### "Missing data"
-- Some metrics require specific Garmin devices (e.g., Body Battery needs HRV-capable watches)
-- Historical data may have gaps if the device wasn't worn
-- New accounts may have limited history
-
-### "Too many requests" / Rate limiting
-- Garmin limits API requests - wait a few minutes before retrying
-- Use the `get_summary` tool instead of calling multiple individual tools
-
-## Privacy & Security
-
-- ✅ Credentials stored locally in `.env` and `claude_desktop_config.json`
-- ✅ Session tokens cached locally and auto-refresh
-- ✅ Connects only to Garmin's official API servers
-- ✅ No cloud storage or third-party data sharing
-- ✅ Open source - audit the code yourself
-
-## Related Projects
-
-- **[Clawdbot Skill](https://github.com/eversonl/ClawdBot-garmin-health-analysis)** - Automated health monitoring and proactive check-ins for Clawdbot
-- **[python-garminconnect](https://github.com/cyberjunky/python-garminconnect)** - The Python library we use to access Garmin's API
-
-## Development
+## Verification & Tests
 
 ```bash
-# Run the server directly (for testing)
-npm start
-
-# Test authentication
-npm run auth
-
-# Run tests
-npm test
+uv run python -m unittest discover -s tests -v
 ```
+
+Unit tests are fully offline and never contact Garmin Connect or 1Password.
+
+## Additional Documentation
+
+Legacy and platform-specific guides are archived under [`docs/`](docs/).
 
 ## License
 
-MIT © EversonL
-
-## Credits
-
-Built with:
-- [@modelcontextprotocol/sdk](https://github.com/modelcontextprotocol/sdk) - MCP SDK
-- [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) - Garmin API wrapper
-- [fitparse](https://github.com/dtcooper/python-fitparse) - FIT file parsing
-- [gpxpy](https://github.com/tkrajina/gpxpy) - GPX file handling
-
----
-
-## 💖 Support This Project
-
-If you find this MCP server useful, consider supporting its development:
-
-<a href="https://buymeacoffee.com/leeev" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" style="height: 60px !important;width: 217px !important;" ></a>
-
----
-
-**Questions or issues?** [Open an issue](https://github.com/eversonl/garmin-health-mcp-server/issues) on GitHub!
+MIT

@@ -1,0 +1,65 @@
+# Always-on system-wide Garmin Health MCP server (Streamable HTTP).
+#
+# Credentials live in 1Password (Bots / Garmin) and are resolved on the host
+# via op-secret before starting the container — never store plaintext secrets
+# in .env or in this repository:
+#
+#   /Users/dviljoen/Development/zynafin/infra/op-secret/op-secret exec \
+#     GARMIN_EMAIL='op://Bots/Garmin/username' \
+#     GARMIN_PASSWORD='op://Bots/Garmin/password' \
+#     -- docker compose up -d --build
+#
+# Local MCP clients connect to: http://127.0.0.1:8767/mcp
+# Containers on hermes_default connect to: http://garmin-health-mcp:8767/mcp
+
+name: garmin-health-mcp
+
+services:
+  garmin-health-mcp:
+    build: .
+    image: garmin-health-mcp:2.0.0
+    container_name: garmin-health-mcp
+    restart: always
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - hermes_default
+    ports:
+      - "127.0.0.1:8767:8767"
+    environment:
+      GARMIN_EMAIL: ${GARMIN_EMAIL:?resolve op://Bots/Garmin/username via op-secret exec}
+      GARMIN_PASSWORD: ${GARMIN_PASSWORD:?resolve op://Bots/Garmin/password via op-secret exec}
+      GARMIN_MCP_TRANSPORT: streamable-http
+      GARMIN_MCP_HOST: "0.0.0.0"
+      GARMIN_MCP_PORT: "8767"
+      GARMIN_MCP_PATH: /mcp
+      GARMIN_TOKEN_DIR: /data/tokens
+      GARMIN_MCP_ALLOWED_HOSTS: ${GARMIN_MCP_ALLOWED_HOSTS:-}
+    volumes:
+      - garmin_tokens:/data/tokens
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import json,urllib.request; body=json.dumps({'jsonrpc':'2.0','id':1,'method':'initialize','params':{'protocolVersion':'2025-03-26','capabilities':{},'clientInfo':{'name':'health','version':'0'}}}).encode(); req=urllib.request.Request('http://127.0.0.1:8767/mcp',data=body,headers={'Content-Type':'application/json','Accept':'application/json, text/event-stream'}); urllib.request.urlopen(req,timeout=5)"
+      interval: 30s
+      timeout: 8s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  garmin_tokens:
+    driver: local
+
+networks:
+  hermes_default:
+    external: true
