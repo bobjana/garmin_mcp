@@ -26,6 +26,9 @@ Credentials stay in **1Password** (`Bots` vault, item `Garmin`, fields `username
 | `get_summary` | Combined health overview with averages across all core metrics |
 | `get_user_profile` | Garmin Connect profile and connected devices |
 | `generate_chart` | Render a standalone interactive Chart.js HTML report (`sleep`, `body_battery`, `hrv`, `activities`, `dashboard`) |
+| `get_golf_summary` | Read-only golf scorecards summary (`start`, `limit`) |
+| `get_golf_scorecard` | Read-only golf scorecard by `scorecard_id` |
+| `get_golf_shot_data` | Read-only golf shot data by `scorecard_id`, optional `hole_numbers` (e.g. `1,2,3`) |
 | `get_extended_metric` | Extended metrics (`training_readiness`, `training_status`, `body_composition`, `weigh_ins`, `spo2`, `respiration`, `steps`, `floors`, `intensity_minutes`, `hydration`, `stress_detailed`, `max_metrics`, `fitness_age`, `endurance_score`, `hill_score`, `hr_intraday`) |
 | `query_metric_at_time` | Intraday lookup for `heart_rate`, `stress`, `body_battery`, or `steps` closest to a given time |
 | `get_auth_status` | Non-sensitive status of the token store and `op-secret` configuration |

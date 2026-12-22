@@ -145,6 +145,34 @@ def generate_chart(
 
 
 @mcp.tool()
+def get_golf_summary(start: int = 0, limit: int = 100) -> dict[str, Any]:
+    """Get read-only golf scorecards summary (paginated by start/limit)."""
+    return auth.call_with_reauth(
+        lambda client: data.fetch_golf_summary(client, start=start, limit=limit)
+    )
+
+
+@mcp.tool()
+def get_golf_scorecard(scorecard_id: int) -> dict[str, Any]:
+    """Get a read-only golf scorecard by scorecard ID."""
+    return auth.call_with_reauth(
+        lambda client: data.fetch_golf_scorecard(client, scorecard_id)
+    )
+
+
+@mcp.tool()
+def get_golf_shot_data(
+    scorecard_id: int, hole_numbers: str | None = None
+) -> dict[str, Any]:
+    """Get read-only golf shot data for a scorecard, optionally limited to hole numbers (e.g. "1,2,3")."""
+    return auth.call_with_reauth(
+        lambda client: data.fetch_golf_shot_data(
+            client, scorecard_id, hole_numbers=hole_numbers
+        )
+    )
+
+
+@mcp.tool()
 def get_extended_metric(
     metric: ExtendedMetric,
     date: str | None = None,

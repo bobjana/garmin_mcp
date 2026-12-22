@@ -93,6 +93,23 @@ class _FakeGarminClient:
         return [{"productDisplayName": "Forerunner 965"}]
 
 
+class _GolfClient:
+    def __init__(self) -> None:
+        self.calls: list[tuple] = []
+
+    def get_golf_summary(self, start: int = 0, limit: int = 100):
+        self.calls.append(("summary", start, limit))
+        return [{"id": 1}]
+
+    def get_golf_scorecard(self, scorecard_id):
+        self.calls.append(("scorecard", scorecard_id))
+        return {"id": scorecard_id}
+
+    def get_golf_shot_data(self, scorecard_id, hole_numbers=None):
+        self.calls.append(("shots", scorecard_id, hole_numbers))
+        return {"holes": [1]}
+
+
 class TestDataAndCharts(unittest.TestCase):
     def test_get_date_range_validates_order(self) -> None:
         self.assertEqual(
@@ -136,6 +153,32 @@ class TestDataAndCharts(unittest.TestCase):
             html = out_file.read_text(encoding="utf-8")
             self.assertIn("chart.js", html.lower())
             self.assertIn("Sleep Analysis", html)
+
+    def test_golf_fetchers_wrap_and_pass_through(self) -> None:
+        client = _GolfClient()
+        self.assertEqual(
+            data.fetch_golf_summary(client, start=5, limit=10),
+            {"scorecards": [{"id": 1}], "start": 5, "limit": 10},
+        )
+        self.assertEqual(
+            data.fetch_golf_scorecard(client, 42), {"scorecard": {"id": 42}}
+        )
+        self.assertEqual(
+            data.fetch_golf_shot_data(client, 42, hole_numbers="1,2"),
+            {"shots": {"holes": [1]}},
+        )
+        self.assertEqual(
+            data.fetch_golf_shot_data(client, 43), {"shots": {"holes": [1]}}
+        )
+        self.assertEqual(
+            client.calls,
+            [
+                ("summary", 5, 10),
+                ("scorecard", 42),
+                ("shots", 42, "1,2"),
+                ("shots", 43, None),
+            ],
+        )
 
 
 if __name__ == "__main__":

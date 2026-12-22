@@ -7,7 +7,7 @@ Guidance and invariants for coding agents working in `garmin-health-mcp-server`.
 - `src/garmin_health_mcp/config.py`: Dynamic environment configuration (transport, host/port, DNS-rebinding allowlists, token/chart paths, `op-secret` path, 1Password vault/item refs). Must stay dependency-free on other internal modules.
 - `src/garmin_health_mcp/secrets.py`: 1Password credential lookup via the host `op-secret` service (`/Users/dviljoen/Development/zynafin/infra/op-secret/op-secret`), placeholder rejection, and non-sensitive source diagnostics.
 - `src/garmin_health_mcp/auth.py`: Thread-safe Garmin Connect session cache, persistent OAuth tokenstore (`~/.local/state/garmin-health-mcp/tokens`), automatic re-authentication on expired tokens, and the `garmin-health-auth` CLI.
-- `src/garmin_health_mcp/data.py`: Pure Garmin Connect data fetchers (sleep, HRV, Body Battery, heart rate, stress, activities, summary, profile, extended metrics, and intraday time-point queries). Keep transport-agnostic.
+- `src/garmin_health_mcp/data.py`: Pure Garmin Connect data fetchers (sleep, HRV, Body Battery, heart rate, stress, activities, summary, profile, extended metrics, read-only golf scorecard/shot-data fetchers, and intraday time-point queries). Keep transport-agnostic.
 - `src/garmin_health_mcp/charts.py`: Headless Chart.js HTML dashboard renderer. Must never invoke `webbrowser.open()` or spawn GUI processes.
 - `src/garmin_health_mcp/server.py`: `MCPServer` tool registrations and dual-transport runner (`stdio` and `streamable-http`) with `TransportSecuritySettings`.
 - `launchd/com.dviljoen.garmin-health-mcp.plist`: macOS LaunchAgent template (loopback Streamable HTTP, no secrets).
