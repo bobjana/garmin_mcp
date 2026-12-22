@@ -32,3 +32,6 @@ output/
 .claude/
 *.swp
 *.swo
+
+# Local worktrees
+.worktrees/

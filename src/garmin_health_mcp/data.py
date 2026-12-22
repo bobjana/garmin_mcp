@@ -398,6 +398,28 @@ def fetch_extended_metric(
     raise ValueError(f"Unsupported extended metric: {metric}")
 
 
+def fetch_golf_summary(client: Any, start: int = 0, limit: int = 100) -> dict[str, Any]:
+    """Fetch read-only golf scorecard summaries."""
+    scorecards = client.get_golf_summary(start=start, limit=limit)
+    return {"scorecards": scorecards, "start": start, "limit": limit}
+
+
+def fetch_golf_scorecard(client: Any, scorecard_id: int | str) -> dict[str, Any]:
+    """Fetch a read-only golf scorecard."""
+    return {"scorecard": client.get_golf_scorecard(scorecard_id)}
+
+
+def fetch_golf_shot_data(
+    client: Any, scorecard_id: int | str, hole_numbers: str | None = None
+) -> dict[str, Any]:
+    """Fetch read-only golf shot data for a scorecard."""
+    if hole_numbers is None:
+        shots = client.get_golf_shot_data(scorecard_id)
+    else:
+        shots = client.get_golf_shot_data(scorecard_id, hole_numbers=hole_numbers)
+    return {"shots": shots}
+
+
 def parse_time(time_str: str, date_str: str | None = None) -> datetime:
     """Parse common time formats into a local datetime."""
     base_date = date_str or _today()

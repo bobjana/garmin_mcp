@@ -27,6 +27,9 @@ class TestServer(unittest.TestCase):
             "get_extended_metric",
             "query_metric_at_time",
             "get_auth_status",
+            "get_golf_summary",
+            "get_golf_scorecard",
+            "get_golf_shot_data",
         }
         self.assertTrue(expected.issubset(names))
 
